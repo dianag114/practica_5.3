@@ -143,6 +143,8 @@ input::placeholder { color: var(--muted); }
 .phrases { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .phrases button { padding: 4px 7px; border: 1px solid #4c3a6f; border-radius: 6px; background: #231a3a; color: #e2c9ff; font-size: 10px; }
 .phrases button:hover { border-color: var(--purple); }
+.voice-open-tab { display: inline-block; margin: 6px 16px 0; color: var(--teal); font-size: 11px; font-weight: 800; }
+.voice-open-tab[hidden] { display: none; }
 .voice-error { margin: 9px 16px 0; color: #ffb5de; font-size: 11px; }
 .privacy { display: flex; align-items: flex-start; gap: 6px; margin: 9px 16px 0; color: var(--muted); font-size: 10px; }
 .privacy .lucide { width: 13px; height: 13px; }
@@ -245,7 +247,7 @@ legend { font-size: 12px; font-weight: 800; }
   .panel-heading { padding-inline: 10px; gap: 7px; }
   .panel-heading h3 { font-size: 15px; }
   .panel-heading p { font-size: 10px; }
-  .result-body, .voice-stage, .voice-state, .voice-actions, .wake-row, .text-mode, .privacy, .voice-error, .activity-panel ol { margin-inline: 10px; }
+  .result-body, .voice-stage, .voice-state, .voice-actions, .wake-row, .text-mode, .privacy, .voice-error, .voice-open-tab, .activity-panel ol { margin-inline: 10px; }
   .arm-control { padding-inline: 5px; }
   .confirm-button { font-size: 11px; padding-inline: 8px; }
   kbd { display: none; }

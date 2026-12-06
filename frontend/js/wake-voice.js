@@ -1,3 +1,5 @@
+import { microphoneHelp, microphonePolicyBlocked } from './microphone.js';
+
 const wakeWord = /^(?:(?:oye|hola|ok|okay)[\s,¡!¿?:–—-]+)?(?:ruki|ruqui|ruky|rookie)(?=$|[\s,.¡!¿?:;–—-])[\s,.¡!¿?:;–—-]*/iu;
 const commandWindow = 7000;
 
@@ -55,6 +57,10 @@ export class WakeVoice {
 
   async start() {
     if (this.enabled) return;
+    if (microphonePolicyBlocked()) {
+      this.#onError(microphoneHelp.blocked);
+      return;
+    }
     const Speech = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
     if (!Speech) {
       this.#onError('Este navegador no ofrece reconocimiento continuo. Puedes probar con texto.');
@@ -111,9 +117,9 @@ export class WakeVoice {
       if (error === 'network' && session.errors < 3) return;
       this.stop();
       const messages = {
-        'not-allowed': 'Otorga permiso al micrófono para activar «Ruki».',
+        'not-allowed': microphoneHelp.denied,
         'service-not-allowed': 'El navegador bloqueó el reconocimiento de voz.',
-        'audio-capture': 'No se encontró un micrófono disponible.',
+        'audio-capture': microphoneHelp.missing,
         network: 'El servicio de voz del navegador no está disponible.',
       };
       this.#onError(messages[error] || 'Se interrumpió la escucha. Puedes volver a activar «Ruki».');

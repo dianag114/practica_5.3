@@ -88,7 +88,7 @@
       <div class="wake-row">
         <div class="wake-copy">
           <i data-lucide="audio-lines"></i>
-          <div><strong>Ruki manos libres</strong><span id="wake-status" role="status">Activa el micrófono y di «Ruki»</span></div>
+          <div><strong>Ruki manos libres</strong><span id="wake-status" role="status">Permite el micrófono una vez y di «Ruki».</span></div>
         </div>
         <button id="wake-switch" type="button" class="arm-control wake-control" role="switch"
                 aria-label="Escucha continua con Ruki" aria-describedby="privacy-note" aria-checked="false">
@@ -104,7 +104,8 @@
         </form>
       </details>
       <p id="voice-error" class="voice-error" role="status" hidden></p>
-      <p id="privacy-note" class="privacy"><i data-lucide="lock-keyhole"></i> Si activas Ruki, tu navegador puede usar su servicio de reconocimiento de voz.</p>
+      <a id="voice-open-tab" class="voice-open-tab" target="_blank" rel="noopener" hidden>Abrir el panel en otra pestaña</a>
+      <p id="privacy-note" class="privacy"><i data-lucide="lock-keyhole"></i> El panel recuerda tu elección de escucha. El navegador puede usar su servicio de reconocimiento de voz.</p>
     </section>
 
     <section class="panel result-panel" aria-labelledby="result-title">

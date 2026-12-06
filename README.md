@@ -13,9 +13,11 @@ Desde la raíz del repositorio, ejecuta `python -m http.server 3000 --directory 
 
 ### Activación por voz con Ruki
 
-En **Entrada de voz**, activa **Ruki manos libres** con el micrófono grande o el interruptor y concede permiso al sitio. Di «Ruki». Cuando el micrófono cambie a verde, tienes siete segundos para dar una orden. También puedes decir «Ruki, muévete al lado contrario de la derecha» de corrido para girar a la izquierda. Cada activación admite un movimiento. La escucha sigue esperando el nombre hasta que apagues el interruptor, pulses **DETENER** o **Escape**, o salgas de la pestaña.
+En **Entrada de voz**, activa **Ruki manos libres** con el micrófono grande o el interruptor y concede permiso al sitio. Di «Ruki». Cuando el micrófono cambie a verde, tienes siete segundos para dar una orden. También puedes decir «Ruki, muévete al lado contrario de la derecha» de corrido para girar a la izquierda. Cada activación admite un movimiento. El navegador guarda tu elección y, si mantiene el permiso concedido, Ruki vuelve a escuchar al abrir o regresar a la pestaña. Al ocultarla se pausa el micrófono. El interruptor, **DETENER** y **Escape** desactivan esa reanudación.
 
 El modo local ejecuta automáticamente los movimientos de simulación reconocidos con Ruki. En modo AWS, Gemini o Groq interpreta la transcripción y el panel pide confirmación antes de enviar un movimiento. «Ruki, detente» llama a DETENER directamente en ambos modos.
+
+Si el navegador muestra que el micrófono está bloqueado, abre los permisos del sitio junto a la dirección, selecciona **Permitir** para Micrófono y vuelve al panel. Si estás usando el panel dentro de otra página, ábrelo en una pestaña propia.
 
 La función usa SpeechRecognition del navegador. Prefiere un modelo local de español instalado y puede usar el servicio de voz del navegador cuando el reconocimiento local no está disponible. En un navegador sin reconocimiento continuo, usa **Probar con texto**.
 

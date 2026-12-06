@@ -1,4 +1,5 @@
 import { allowedAudioTypes, limits } from './config.js';
+import { microphoneHelp, microphonePolicyBlocked } from './microphone.js';
 
 export class AudioManager {
   #session = null;
@@ -14,6 +15,7 @@ export class AudioManager {
 
   async start({ local }) {
     if (this.#session) return;
+    if (microphonePolicyBlocked()) throw new Error(microphoneHelp.blocked);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       throw new Error('Micrófono no disponible en este navegador. Usa texto de prueba.');
     }
@@ -61,9 +63,12 @@ export class AudioManager {
     } catch (error) {
       if (this.#session !== session) return;
       this.cancel();
-      if (error.name === 'NotAllowedError' || error.name === 'NotFoundError') {
-        throw new Error('Micrófono no disponible o permiso denegado. Usa texto de prueba.');
-      }
+      const accessErrors = {
+        NotAllowedError: microphoneHelp.denied,
+        NotFoundError: microphoneHelp.missing,
+        NotReadableError: microphoneHelp.unavailable,
+      };
+      if (accessErrors[error.name]) throw new Error(accessErrors[error.name]);
       throw error;
     }
   }

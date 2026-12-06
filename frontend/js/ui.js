@@ -3,7 +3,7 @@ const pick = names => Object.fromEntries(names.split(' ').map(name => [name, id(
 const clock = new Intl.DateTimeFormat('es-MX', { timeStyle: 'medium', hourCycle: 'h23' });
 
 export function createUI() {
-  const el = pick('record mic finish cancel confirm arm stop provider timer voice-stage voice-caption text-mode text-form test-phrase phrases arm-label control-message transcript proposal-display proposal-tag proposal-details proposal-json status-ai status-api status-ws status-rds http-result ws-result latency mode-badge privacy-note wake-switch wake-switch-label wake-status voice-error log clear-log settings settings-form remote-config settings-status open-settings close-settings voice-token api-token signal-left signal-right');
+  const el = pick('record mic finish cancel confirm arm stop provider timer voice-stage voice-caption text-mode text-form test-phrase phrases arm-label control-message transcript proposal-display proposal-tag proposal-details proposal-json status-ai status-api status-ws status-rds http-result ws-result latency mode-badge privacy-note wake-switch wake-switch-label wake-status voice-error voice-open-tab log clear-log settings settings-form remote-config settings-status open-settings close-settings voice-token api-token signal-left signal-right');
   window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true' } });
 
   const heights = [5, 8, 11, 7, 17, 26, 38, 30, 19, 24, 11, 8, 12, 6, 9, 5];
@@ -41,7 +41,8 @@ export function createUI() {
       INTERPRETANDO: 'Interpretando…', PROPUESTA: 'Instrucción interpretada', CONFIRMADO: 'Comando confirmado', ERROR: 'Sesión desarmada',
     }[state];
     el['control-message'].lastChild.textContent = testOnly && remoteMode ? ' Texto de prueba local.' :
-      armed ? (proposal ? ' Confirma en un máximo de 20 s.' : ' Control habilitado.') : ' Activa el control para confirmar.';
+      !remoteMode && wakeEnabled ? ' Ruki ejecuta por voz en el simulador.' :
+        armed ? (proposal ? ' Confirma en un máximo de 20 s.' : ' Control habilitado.') : ' Activa el control para confirmar.';
   }
 
   function showProposal(proposal, catalog, label) {
@@ -93,7 +94,7 @@ export function createUI() {
     el['mode-badge'].lastChild.textContent = isRemote ? ' Modo AWS · virtual' : ' Modo local';
     el['privacy-note'].lastChild.textContent = isRemote
       ? ' El proveedor de IA recibe el audio manual o la orden reconocida por Ruki. El navegador puede usar su servicio de voz.'
-      : ' Si activas Ruki, tu navegador puede usar su servicio de reconocimiento de voz.';
+      : ' El panel recuerda tu elección de escucha. El navegador puede usar su servicio de reconocimiento de voz.';
   }
 
   function examples(catalog) {

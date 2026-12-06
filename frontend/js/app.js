@@ -2,6 +2,7 @@ import { remote, localCatalog } from './config.js';
 import { AudioManager } from './audio-manager.js';
 import { interpretVoice, interpretLocally } from './ai-client.js';
 import { WakeVoice } from './wake-voice.js';
+import { microphoneHelp, microphonePolicyBlocked, queryMicrophonePermission } from './microphone.js';
 import { LocalRest, RestClient, remoteProblems } from './api-client.js';
 import { SocketClient } from './ws-client.js';
 import { CommandController, State } from './command-controller.js';
@@ -25,6 +26,10 @@ let snapshot;
 let shown;
 let capturePending = false;
 let wakeEnabled = false;
+const wakePreferenceKey = 'excavadora-ia:ruki-auto';
+let wakeRequested = false;
+let microphonePermission;
+try { wakeRequested = localStorage.getItem(wakePreferenceKey) === '1'; } catch { /* El navegador puede restringir el almacenamiento. */ }
 let testOnly = false;
 let expected;
 let received = [];
@@ -62,12 +67,7 @@ const wake = new WakeVoice({
     }
   },
   onCommand: command => void handleWakeCommand(command),
-  onError(message) {
-    el['wake-status'].textContent = 'Escucha no disponible';
-    el['text-mode'].open = true;
-    showError(message);
-    ui.log(message, 'ERROR');
-  },
+  onError: showWakeError,
 });
 
 function logEvent(event) {
@@ -99,6 +99,17 @@ function correlateEvent() {
 function showError(message = '') {
   el['voice-error'].textContent = message;
   el['voice-error'].hidden = !message;
+  const openTab = el['voice-open-tab'];
+  if (openTab) {
+    openTab.hidden = message !== microphoneHelp.blocked || window.top === window;
+    if (!openTab.hidden) openTab.href = window.location.href;
+  }
+}
+
+function showWakeError(message) {
+  el['wake-status'].textContent = 'Escucha no disponible';
+  if (el['voice-error'].textContent !== message) ui.log(message, 'ERROR');
+  showError(message);
 }
 
 function cancelInput() {
@@ -150,7 +161,7 @@ async function stop({ failure = false } = {}) {
 }
 
 async function fail(error, { attemptStop = remoteMode } = {}) {
-  wake.stop();
+  disableWake();
   ui.log(error.message, 'ERROR');
   showError(error.message);
   cancelInput();
@@ -307,6 +318,7 @@ async function requestVoiceProposal(input, signal) {
 }
 
 async function handleWakeCommand(command) {
+  if (document.hidden) return;
   const localProposal = interpretLocally(command);
   if (localProposal.codigo === 'SIM_DETENER') {
     await stop();
@@ -381,10 +393,60 @@ function invalidateInput() {
   showProposal(null);
 }
 
+function rememberWake(enabled) {
+  wakeRequested = enabled;
+  try {
+    if (enabled) localStorage.setItem(wakePreferenceKey, '1');
+    else localStorage.removeItem(wakePreferenceKey);
+  } catch { /* La elección sigue disponible mientras el panel esté abierto. */ }
+}
+
+function disableWake() {
+  rememberWake(false);
+  wake.stop();
+}
+
+function restoreWake() {
+  if (!wakeRequested || wake.enabled || microphonePermission?.state !== 'granted' ||
+      document.hidden || el['wake-switch'].disabled) return;
+  showError();
+  void wake.start();
+}
+
+async function watchMicrophonePermission() {
+  if (microphonePolicyBlocked()) {
+    showWakeError(microphoneHelp.blocked);
+    return;
+  }
+  microphonePermission = await queryMicrophonePermission();
+  if (!microphonePermission) return;
+  const update = event => {
+    if (microphonePermission.state === 'granted') {
+      restoreWake();
+      return;
+    }
+    const denied = microphonePermission.state === 'denied';
+    if ((denied || event) && wake.enabled) {
+      wake.stop();
+      if (snapshot.state === State.INTERPRETING) invalidateInput();
+    }
+    if (denied) showWakeError(microphoneHelp.denied);
+  };
+  microphonePermission.addEventListener('change', update);
+  update();
+}
+
 function toggleWake() {
   if (wake.enabled) {
-    wake.stop();
+    disableWake();
     if (snapshot.state === State.INTERPRETING) invalidateInput();
+    return;
+  }
+  rememberWake(true);
+  if (microphonePolicyBlocked()) {
+    showWakeError(microphoneHelp.blocked);
+  } else if (microphonePermission?.state === 'denied') {
+    showWakeError(microphoneHelp.denied);
   } else {
     showError();
     void wake.start();
@@ -399,7 +461,7 @@ el.mic.addEventListener('click', () => {
 el.finish.addEventListener('click', finishRecording);
 el.confirm.addEventListener('click', () => void confirm());
 el.stop.addEventListener('click', () => {
-  wake.stop();
+  disableWake();
   void stop();
 });
 el['wake-switch'].addEventListener('click', toggleWake);
@@ -453,6 +515,7 @@ el['settings-form'].addEventListener('submit', event => {
     return;
   }
   el.settings.close();
+  rememberWake(false);
   void switchMode(mode, { voice: el['voice-token'].value.trim(), api: el['api-token'].value.trim() });
   el['voice-token'].value = '';
   el['api-token'].value = '';
@@ -462,11 +525,14 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.repeat) return;
   event.preventDefault();
   if (el.settings.open) el.settings.close();
-  wake.stop();
+  disableWake();
   void stop();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) {
+    restoreWake();
+    return;
+  }
   wake.stop();
   if (controller.hasMovement) void stop();
   else {
@@ -484,4 +550,4 @@ document.querySelector('nav').addEventListener('click', event => {
     else item.removeAttribute('aria-current');
   }
 });
-void switchMode('local');
+void switchMode('local').then(watchMicrophonePermission);
