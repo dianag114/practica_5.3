@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b1b">
+  <meta name="description" content="Estación de control por voz para una excavadora IoT virtual.">
+  <title>Excavadora IA · Control por voz</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/bootstrap.min.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./assets/lucide.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#principal">Ir al panel</a>
+<header class="topbar">
+  <div class="shell header-inner">
+    <a class="brand" href="#principal" aria-label="Excavadora IA, inicio">
+      <span class="brand-icon"><i data-lucide="audio-lines"></i></span>
+      <span>Excavadora<span class="brand-ai"> IA</span></span>
+    </a>
+    <nav aria-label="Navegación principal">
+      <a class="nav-link current" href="#principal" aria-current="location"><i data-lucide="layout-grid"></i> Panel</a>
+      <a class="nav-link" href="#actividad"><i data-lucide="activity"></i> Actividad</a>
+    </nav>
+    <button class="outline settings-button" id="open-settings" type="button" aria-label="Configuración"><i data-lucide="settings-2"></i><span>Configuración</span></button>
+  </div>
+</header>
+<main class="shell" id="principal">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-content">
+      <div class="eyebrow"><span></span> PRÁCTICA 5.3 <span class="eyebrow-divider"></span> IA PARA IOT</div>
+      <h1 id="hero-title">Excavadora <em>IA</em></h1>
+      <p>Controla tu excavadora virtual con la voz.</p>
+      <div class="hero-tags">
+        <span id="mode-badge" class="tag live"><span class="status-dot"></span> Modo local</span>
+        <span class="tag hardware"><i data-lucide="shield-check"></i> Hardware desconectado</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="services" aria-label="Estado de los servicios">
+    <article class="service">
+      <div class="service-symbol purple"><i data-lucide="sparkles"></i></div>
+      <div><h2>Inteligencia artificial</h2><p id="status-ai" class="service-state purple-text">Intérprete local</p></div>
+    </article>
+    <article class="service">
+      <div class="service-symbol teal"><i data-lucide="server"></i></div>
+      <div><h2>API REST</h2><p id="status-api" class="service-state teal-text">Simulación</p></div>
+    </article>
+    <article class="service">
+      <div class="service-symbol lime"><i data-lucide="radio"></i></div>
+      <div><h2>WebSocket</h2><p id="status-ws" class="service-state lime-text">Simulación</p></div>
+    </article>
+    <article class="service">
+      <div class="service-symbol pink"><i data-lucide="database"></i></div>
+      <div><h2>Base de datos RDS</h2><p id="status-rds" class="service-state muted-text">Sin verificar</p></div>
+    </article>
+  </section>
+
+  <div class="section-bar">
+    <div class="section-title"><i data-lucide="sliders-horizontal"></i><h2>Panel de control</h2></div>
+    <button class="stop-button" id="stop" type="button"><i data-lucide="octagon"></i> DETENER <kbd>Esc</kbd></button>
+  </div>
+  <div class="control-grid">
+    <section class="panel voice-panel" aria-labelledby="voice-title">
+      <div class="panel-heading">
+        <div class="mini-icon purple"><i data-lucide="mic"></i></div>
+        <div><h3 id="voice-title">Entrada de voz</h3><p>Da una instrucción en español</p></div>
+        <label class="provider" title="Proveedor de inteligencia artificial">
+          <i data-lucide="sparkles"></i>
+          <select id="provider" aria-label="Proveedor de inteligencia artificial"><option value="gemini">Gemini</option><option value="groq">Groq</option></select>
+          <i data-lucide="chevron-down" class="provider-arrow"></i>
+        </label>
+      </div>
+      <div class="voice-stage" id="voice-stage">
+        <div class="signal" aria-hidden="true" id="signal-left"></div>
+        <button id="mic" class="mic-button" type="button" aria-label="Grabar instrucción"><i data-lucide="mic"></i></button>
+        <div class="signal signal-right" aria-hidden="true" id="signal-right"></div>
+      </div>
+      <div class="voice-state"><span id="voice-caption" role="status">Lista para grabar</span><time id="timer">00:00 / 00:08</time></div>
+      <div class="voice-actions">
+        <button id="record" class="primary" type="button"><i data-lucide="mic"></i> Grabar</button>
+        <button id="finish" class="outline" type="button" disabled><i data-lucide="square"></i> Finalizar</button>
+        <button id="cancel" class="outline" type="button" disabled><i data-lucide="x"></i> Cancelar</button>
+      </div>
+      <details id="text-mode" class="text-mode">
+        <summary><i data-lucide="keyboard"></i> Probar con texto <i class="details-arrow" data-lucide="chevron-down"></i></summary>
+        <form id="text-form" class="text-form">
+          <label for="test-phrase" class="visually-hidden">Instrucción de prueba</label>
+          <div class="text-input-row"><input id="test-phrase" type="text" placeholder="Ej. Levanta el brazo" maxlength="200" required><button type="submit" class="outline">Interpretar</button></div>
+          <div class="phrases" id="phrases" aria-label="Ejemplos de instrucciones"></div>
+        </form>
+      </details>
+      <p id="voice-error" class="voice-error" role="status" hidden></p>
+      <p id="privacy-note" class="privacy"><i data-lucide="lock-keyhole"></i> En modo local, el audio permanece en tu navegador.</p>
+    </section>
+
+    <section class="panel result-panel" aria-labelledby="result-title">
+      <div class="panel-heading">
+        <div class="mini-icon pink"><i data-lucide="brain-circuit"></i></div>
+        <div><h3 id="result-title">Interpretación y comando</h3><p>Revisa la propuesta antes de enviarla</p></div>
+        <button id="arm" type="button" class="arm-control" role="switch" aria-label="Habilitar envío de comandos" aria-checked="false"><span class="switch" aria-hidden="true"></span><span id="arm-label">Desarmado</span></button>
+      </div>
+      <div class="result-body">
+        <div class="readout">
+          <div class="readout-title"><i data-lucide="quote"></i> Transcripción</div>
+          <p id="transcript" class="placeholder-copy" aria-live="polite">La instrucción reconocida aparecerá aquí.</p>
+        </div>
+        <div class="readout proposal-box">
+          <div class="readout-title"><i data-lucide="braces"></i> Propuesta <span id="proposal-tag" class="small-tag">Sin propuesta</span></div>
+          <p id="proposal-display" class="placeholder-copy">Esperando una instrucción.</p>
+          <details id="proposal-details" hidden><summary>Ver JSON</summary><pre id="proposal-json"></pre></details>
+        </div>
+        <div class="confirm-row">
+          <div id="control-message" class="control-message" role="status"><i data-lucide="shield"></i> Activa el control para confirmar.</div>
+          <button id="confirm" class="confirm-button" type="button" disabled><i data-lucide="check"></i> Confirmar comando</button>
+        </div>
+        <div class="telemetry" aria-label="Resultado del envío">
+          <div><span><i data-lucide="network"></i> REST</span><strong id="http-result">—</strong></div>
+          <div><span><i data-lucide="radio-tower"></i> Evento WSS</span><strong id="ws-result">—</strong></div>
+          <div><span><i data-lucide="timer"></i> Latencia REST</span><strong id="latency">—</strong></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel activity-panel" id="actividad" aria-labelledby="activity-title">
+    <div class="panel-heading">
+      <div class="mini-icon teal"><i data-lucide="terminal"></i></div>
+      <div><h3 id="activity-title">Consola de actividad</h3><p>Registro de la sesión</p></div>
+      <button id="clear-log" class="outline" type="button"><i data-lucide="trash-2"></i> Limpiar</button>
+    </div>
+    <ol id="log" aria-label="Eventos registrados"></ol>
+  </section>
+  <footer><span>Excavadora IA · Práctica 5.3</span><span>Proyecto académico de IoT <span class="footer-dot">✦</span> Desarrollado con FastAPI y JavaScript</span></footer>
+</main>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form id="settings-form">
+    <div class="dialog-head">
+      <div class="mini-icon purple"><i data-lucide="settings-2"></i></div>
+      <div><h2 id="settings-title">Configuración</h2><p>Selecciona el entorno de control.</p></div>
+      <button class="outline icon-button" id="close-settings" type="button" aria-label="Cerrar configuración"><i data-lucide="x"></i></button>
+    </div>
+    <fieldset>
+      <legend>Entorno</legend>
+      <label class="mode-option"><input type="radio" name="mode" value="local" checked><span><strong>Local</strong><small>Simula REST y WebSocket en el navegador.</small></span></label>
+      <label class="mode-option"><input type="radio" name="mode" value="remote"><span><strong>AWS · vehículo virtual</strong><small>Usa el servicio de voz y los contratos configurados.</small></span></label>
+    </fieldset>
+    <div id="remote-config" hidden>
+      <p id="settings-status" class="settings-status"></p>
+      <label class="form-label" for="voice-token">Token del servicio de voz</label>
+      <input id="voice-token" type="password" autocomplete="off" spellcheck="false">
+      <label class="form-label" for="api-token">Credencial REST o WSS, si aplica</label>
+      <input id="api-token" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="dialog-actions"><button class="primary" type="submit"><i data-lucide="check"></i> Aplicar configuración</button></div>
+  </form>
+</dialog>
+</body>
+</html>

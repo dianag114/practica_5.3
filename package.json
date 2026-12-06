@@ -1,0 +1,6 @@
+{
+  "name": "practica-5-3-ia-iot",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.js", "dev": "python -m http.server 3000 --directory frontend" }
+}
