@@ -116,6 +116,15 @@ kbd { margin-left: 3px; border: 1px solid #b06293; border-radius: 4px; backgroun
 .voice-state time { color: #b9aecf; font: 600 11px var(--display); font-variant-numeric: tabular-nums; }
 .voice-stage.recording .mic-button { box-shadow: 0 0 0 7px #e06cff48, 0 0 36px #df70fc; }
 .voice-actions { display: grid; grid-template-columns: 1.2fr 1fr 1fr; margin: 0 16px; gap: 7px; }
+.wake-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin: 10px 16px 0; padding: 7px 8px; min-height: 44px; border: 1px solid #493760; border-radius: 8px; background: #1b1530; }
+.wake-copy { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.wake-copy .lucide { color: var(--purple); width: 16px; height: 16px; }
+.wake-copy strong, .wake-copy span { display: block; font-size: 11px; }
+.wake-copy span { margin-top: 2px; color: var(--muted); }
+.wake-row .wake-control { margin-left: 0; padding-inline: 8px; min-height: 29px; }
+.wake-row:has([aria-checked="true"]) { border-color: #78934d; background: #192722; }
+.wake-row:has([aria-checked="true"]) .wake-copy .lucide { color: var(--lime); }
+.wake-control:disabled { opacity: .6; cursor: default; }
 .text-mode { margin: 9px 16px 0; border-bottom: 1px solid #2a2b45; }
 .text-mode summary { display: flex; align-items: center; gap: 7px; padding: 6px 0 8px; color: #d7bef9; font-size: 11px; font-weight: 800; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -231,7 +240,7 @@ legend { font-size: 12px; font-weight: 800; }
   .panel-heading { padding-inline: 10px; gap: 7px; }
   .panel-heading h3 { font-size: 15px; }
   .panel-heading p { font-size: 10px; }
-  .result-body, .voice-stage, .voice-state, .voice-actions, .text-mode, .privacy, .voice-error, .activity-panel ol { margin-inline: 10px; }
+  .result-body, .voice-stage, .voice-state, .voice-actions, .wake-row, .text-mode, .privacy, .voice-error, .activity-panel ol { margin-inline: 10px; }
   .arm-control { padding-inline: 5px; }
   .confirm-button { font-size: 11px; padding-inline: 8px; }
   kbd { display: none; }

@@ -94,8 +94,8 @@ export class CommandController {
 
   get hasMovement() { return this.#movement; }
 
-  async confirm() {
-    if (!this.#armed || !this.#ready() || !this.#proposal || this.#pending || this.#movement) return null;
+  async confirm({ handsFree = false } = {}) {
+    if ((!this.#armed && !handsFree) || !this.#ready() || !this.#proposal || this.#pending || this.#movement) return null;
     const proposal = this.#proposal;
     if (this.#catalog().some(item => item.code === proposal.codigo && item.stop)) {
       return this.stop();

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { interpretLocally, validateProposal } from '../frontend/js/ai-client.js';
 import { CommandController, State } from '../frontend/js/command-controller.js';
 import { localCatalog } from '../frontend/js/config.js';
+import { WakePhrase } from '../frontend/js/wake-voice.js';
 
 const catalog = localCatalog.map(item => ({ ...item, stop: item.code === 'SIM_DETENER' }));
 const valid = interpretLocally('Levanta el brazo');
@@ -70,4 +71,44 @@ test('ignora una respuesta de movimiento que llega después de STOP', async () =
   assert.equal((await controller.stop()).code, 'SIM_DETENER');
   resolveMovement({ status: 200 });
   assert.equal(await movement, null);
+});
+
+
+test('infiere la dirección contraria sin aceptar alternativas ni negaciones', () => {
+  const left = interpretLocally('Muévete al lado contrario de la derecha');
+  assert.equal(left.codigo, 'SIM_GIRAR_IZQUIERDA');
+  assert.equal(interpretLocally('Ve hacia el lado opuesto a la izquierda').codigo, 'SIM_GIRAR_DERECHA');
+  assert.equal(interpretLocally('En el sentido contrario a la izquierda').codigo, 'SIM_GIRAR_DERECHA');
+  assert.equal(interpretLocally('No te muevas al lado contrario de la derecha').valido, false);
+  assert.equal(interpretLocally('Muévete al lado contrario de la derecha o detente').valido, false);
+});
+
+test('Ruki activa una sola orden dentro de su ventana y acepta la frase conjunta', () => {
+  const wake = new WakePhrase();
+  assert.equal(wake.consume('avanza', 500), null);
+  assert.equal(wake.consume('No digas Ruki', 600), null);
+  assert.deepEqual(wake.consume('¡Oye, Ruki!', 1000), { waiting: true });
+  assert.deepEqual(wake.consume('gira a la derecha', 4310), { command: 'gira a la derecha' });
+  assert.equal(wake.consume('retrocede', 4900), null);
+  wake.consume('Ruki', 5000);
+  assert.equal(wake.consume('avanza', 12000), null);
+  assert.deepEqual(wake.consume('Ruqui, muévete al lado contrario de la derecha', 12001),
+    { command: 'muévete al lado contrario de la derecha' });
+});
+
+test('el modo manos libres explícito envía la propuesta sin armar el panel manual', async () => {
+  const sent = [];
+  let snapshot;
+  const controller = new CommandController({
+    catalog: () => catalog,
+    ready: () => true,
+    notify: update => { snapshot = update; },
+    transport: async proposal => { sent.push(proposal.codigo); return { status: 200 }; },
+  });
+  controller.propose(interpretLocally('Muévete al lado contrario de la derecha'));
+  assert.equal(await controller.confirm(), null);
+  await controller.confirm({ handsFree: true });
+  assert.equal(snapshot.armed, false);
+  assert.deepEqual(sent, ['SIM_GIRAR_IZQUIERDA']);
+  await controller.stop();
 });

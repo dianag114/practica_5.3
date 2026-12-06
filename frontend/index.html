@@ -85,6 +85,16 @@
         <button id="finish" class="outline" type="button" disabled><i data-lucide="square"></i> Finalizar</button>
         <button id="cancel" class="outline" type="button" disabled><i data-lucide="x"></i> Cancelar</button>
       </div>
+      <div class="wake-row">
+        <div class="wake-copy">
+          <i data-lucide="audio-lines"></i>
+          <div><strong>Activación por voz</strong><span id="wake-status" role="status">Di «Ruki» seguido de un movimiento</span></div>
+        </div>
+        <button id="wake-switch" type="button" class="arm-control wake-control" role="switch"
+                aria-label="Escucha continua con Ruki" aria-describedby="privacy-note" aria-checked="false">
+          <span class="switch" aria-hidden="true"></span><span id="wake-switch-label">Activar</span>
+        </button>
+      </div>
       <details id="text-mode" class="text-mode">
         <summary><i data-lucide="keyboard"></i> Probar con texto <i class="details-arrow" data-lucide="chevron-down"></i></summary>
         <form id="text-form" class="text-form">
@@ -94,7 +104,7 @@
         </form>
       </details>
       <p id="voice-error" class="voice-error" role="status" hidden></p>
-      <p id="privacy-note" class="privacy"><i data-lucide="lock-keyhole"></i> En modo local, el audio permanece en tu navegador.</p>
+      <p id="privacy-note" class="privacy"><i data-lucide="lock-keyhole"></i> Si activas Ruki, tu navegador puede usar su servicio de reconocimiento de voz.</p>
     </section>
 
     <section class="panel result-panel" aria-labelledby="result-title">

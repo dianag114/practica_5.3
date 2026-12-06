@@ -1,6 +1,7 @@
 import { remote, localCatalog } from './config.js';
 import { AudioManager } from './audio-manager.js';
-import { interpretAudio, interpretLocally } from './ai-client.js';
+import { interpretVoice, interpretLocally } from './ai-client.js';
+import { WakeVoice } from './wake-voice.js';
 import { LocalRest, RestClient, remoteProblems } from './api-client.js';
 import { SocketClient } from './ws-client.js';
 import { CommandController, State } from './command-controller.js';
@@ -23,11 +24,12 @@ let dispatch = 0;
 let snapshot;
 let shown;
 let capturePending = false;
+let wakeEnabled = false;
 let testOnly = false;
 let expected;
 let received = [];
 
-function paint() { ui.setState(snapshot, { capturePending, remoteMode, testOnly }); }
+function paint() { ui.setState(snapshot, { capturePending, remoteMode, testOnly, wakeEnabled }); }
 
 const controller = new CommandController({
   notify(update) {
@@ -45,6 +47,23 @@ const audio = new AudioManager({
   onFrame: ui.levels,
   onAutoFinish: () => void finishRecording(),
   onError: error => void fail(error),
+});
+
+const wake = new WakeVoice({
+  onStatus(message) {
+    wakeEnabled = wake.enabled;
+    el['wake-switch'].setAttribute('aria-checked', String(wakeEnabled));
+    el['wake-switch-label'].textContent = wakeEnabled ? 'Activa' : 'Activar';
+    el['wake-status'].textContent = message;
+    paint();
+  },
+  onCommand: command => void handleWakeCommand(command),
+  onError(message) {
+    el['wake-status'].textContent = 'Escucha no disponible';
+    el['text-mode'].open = true;
+    showError(message);
+    ui.log(message, 'ERROR');
+  },
 });
 
 function logEvent(event) {
@@ -99,6 +118,7 @@ function showProposal(proposal) {
 }
 
 async function stop({ failure = false } = {}) {
+  wake.clearActivation();
   cancelInput();
   if (!failure) showError();
   showProposal(null);
@@ -126,6 +146,7 @@ async function stop({ failure = false } = {}) {
 }
 
 async function fail(error, { attemptStop = remoteMode } = {}) {
+  wake.stop();
   ui.log(error.message, 'ERROR');
   showError(error.message);
   cancelInput();
@@ -152,6 +173,7 @@ function accept(result, isStop = false) {
 }
 
 async function switchMode(mode, tokens = {}) {
+  wake.stop();
   if (controller.hasMovement) await stop();
   cancelInput();
   showError();
@@ -268,6 +290,49 @@ function propose(raw, entries) {
   const result = controller.propose(raw, entries);
   showProposal(result);
   ui.log(result.valido ? 'Propuesta: ' + result.codigo : 'La instrucción fue rechazada.', 'IA');
+  return result;
+}
+
+async function requestVoiceProposal(input, signal) {
+  const result = await interpretVoice({
+    url: remote.voiceUrl, token: voiceToken, provider: el.provider.value, signal, ...input,
+  });
+  if (signal.aborted) return;
+  propose(result, catalog);
+  ui.status('ai', el.provider.selectedOptions[0].textContent + ' disponible', 'purple');
+}
+
+async function handleWakeCommand(command) {
+  const localProposal = interpretLocally(command);
+  if (localProposal.codigo === 'SIM_DETENER') {
+    await stop();
+    return;
+  }
+  if (controller.hasMovement || !controller.begin(State.INTERPRETING)) return;
+  cancelInput();
+  showError();
+  testOnly = false;
+  showProposal(null);
+  ui.log('Ruki detectó una instrucción.', 'IA');
+  const signal = job.signal;
+  try {
+    if (remoteMode) {
+      await requestVoiceProposal({ transcript: command }, signal);
+    } else if (propose(localProposal, catalog).valido) {
+      await confirm({ handsFree: true });
+    }
+  } catch (error) {
+    if (!signal.aborted) await handleVoiceError(error);
+  }
+}
+
+async function handleVoiceError(error) {
+  if (remoteMode) {
+    ui.status('ai', error.message.includes('429') ? 'Cuota agotada' : 'Error de IA', 'pink');
+  } else {
+    el['text-mode'].open = true;
+  }
+  await fail(error);
 }
 
 async function finishRecording() {
@@ -285,31 +350,21 @@ async function finishRecording() {
       propose(interpretLocally(recording.transcript), catalog);
       return;
     }
-    const result = await interpretAudio({
-      url: remote.voiceUrl, token: voiceToken, provider: el.provider.value, recording, signal,
-    });
-    if (signal.aborted) return;
-    propose(result, catalog);
-    ui.status('ai', el.provider.selectedOptions[0].textContent + ' disponible', 'purple');
+    await requestVoiceProposal({ recording }, signal);
   } catch (error) {
-    if (signal.aborted) return;
-    if (remoteMode) {
-      ui.status('ai', error.message.includes('429') ? 'Cuota agotada' : 'Error de IA', 'pink');
-    } else {
-      el['text-mode'].open = true;
-    }
-    await fail(error);
+    if (!signal.aborted) await handleVoiceError(error);
   }
 }
 
-async function confirm() {
-  if (el.confirm.disabled || testOnly) return;
+async function confirm({ handsFree = false } = {}) {
+  if (testOnly || (handsFree ? remoteMode : el.confirm.disabled)) return;
   const ticket = ++dispatch;
   const isStop = catalog.find(item => item.code === snapshot.proposal?.codigo)?.stop === true;
   resetTelemetry();
-  ui.log(isStop ? 'DETENER confirmado por voz.' : 'Comando confirmado por el usuario.', isStop ? 'STOP' : 'SISTEMA');
+  const message = handsFree ? 'Comando activado por Ruki.' : 'Comando confirmado por el usuario.';
+  ui.log(isStop ? 'DETENER solicitado por la instrucción de voz.' : message, isStop ? 'STOP' : 'SISTEMA');
   try {
-    const result = await controller.confirm();
+    const result = await controller.confirm({ handsFree });
     if (ticket === dispatch && result) accept(result, isStop);
   } catch (error) {
     if (ticket === dispatch) await fail(error);
@@ -325,8 +380,20 @@ function invalidateInput() {
 el.record.addEventListener('click', startRecording);
 el.mic.addEventListener('click', () => snapshot.state === State.RECORDING ? finishRecording() : startRecording());
 el.finish.addEventListener('click', finishRecording);
-el.confirm.addEventListener('click', confirm);
-el.stop.addEventListener('click', () => void stop());
+el.confirm.addEventListener('click', () => void confirm());
+el.stop.addEventListener('click', () => {
+  wake.stop();
+  void stop();
+});
+el['wake-switch'].addEventListener('click', () => {
+  if (wake.enabled) {
+    wake.stop();
+    if (snapshot.state === State.INTERPRETING) invalidateInput();
+  } else {
+    showError();
+    void wake.start();
+  }
+});
 el.cancel.addEventListener('click', () => {
   invalidateInput();
   ui.log('Entrada cancelada.');
@@ -386,10 +453,12 @@ document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.repeat) return;
   event.preventDefault();
   if (el.settings.open) el.settings.close();
+  wake.stop();
   void stop();
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
+  wake.stop();
   if (controller.hasMovement) void stop();
   else {
     cancelInput();

@@ -11,6 +11,14 @@ Desde la raíz del repositorio, ejecuta `python -m http.server 3000 --directory 
 3. Revisa la aceptación REST simulada y el evento simulado por separado. **DETENER** y **Escape** funcionan sin IA y vuelven a desarmar.
 4. Para probar el micrófono local, usa un navegador con `SpeechRecognition.processLocally` y el modelo `es-MX` instalado. Si el sistema no ofrece reconocimiento en el dispositivo, usa la entrada de texto. En modo AWS, se graba con MediaRecorder y se informa qué proveedor recibe la voz.
 
+### Activación por voz con Ruki
+
+En **Entrada de voz**, activa **Activación por voz** y concede permiso al micrófono. Di «Ruki, muévete al lado contrario de la derecha» para girar a la izquierda. También puedes decir «Ruki» y dar una orden en los siete segundos siguientes. Cada activación admite un movimiento. La escucha sigue esperando el nombre hasta que apagues el interruptor, pulses **DETENER** o **Escape**, o salgas de la pestaña.
+
+El modo local ejecuta automáticamente los movimientos de simulación reconocidos con Ruki. En modo AWS, Gemini o Groq interpreta la transcripción y el panel pide confirmación antes de enviar un movimiento. «Ruki, detente» llama a DETENER directamente en ambos modos.
+
+La función usa SpeechRecognition del navegador. Prefiere un modelo local de español instalado y puede usar el servicio de voz del navegador cuando el reconocimiento local no está disponible. En un navegador sin reconocimiento continuo, usa **Probar con texto**.
+
 ### Catálogo de simulación
 
 | Frase de ejemplo | Código local |
@@ -19,11 +27,12 @@ Desde la raíz del repositorio, ejecuta `python -m http.server 3000 --directory 
 | Da marcha atrás | `SIM_RETROCEDER` |
 | Gira a la izquierda | `SIM_GIRAR_IZQUIERDA` |
 | Gira a la derecha | `SIM_GIRAR_DERECHA` |
+| Muévete al lado contrario de la derecha | `SIM_GIRAR_IZQUIERDA` |
 | Levanta el brazo | `SIM_SUBIR_BRAZO` |
 | Baja el brazo | `SIM_BAJAR_BRAZO` |
 | Detén la excavadora | `SIM_DETENER` |
 
-El catálogo real queda pendiente de confirmar en Swagger. Los identificadores `SIM_` son exclusivos del navegador. El modo AWS interpreta solo audio para el envío, y la entrada de texto conserva su función de prueba local.
+El catálogo real queda pendiente de confirmar en Swagger. Los identificadores `SIM_` son exclusivos del navegador. En modo AWS se interpreta el audio grabado o la transcripción de Ruki. La entrada de texto conserva su función de prueba local.
 
 ## Arquitectura
 
@@ -41,6 +50,7 @@ frontend/
     ws-client.js            Conexión, filtro por vehículo y recuperación limitada
     config.js               Límites, catálogo local y punto de adaptación AWS
     ui.js                   Estados, eventos de interfaz y renderizado con textContent
+    wake-voice.js           Escucha continua, palabra de activación y ventana de voz
 backend/
   main.py            FastAPI, autenticación, CORS, límites y normalización
   providers.py       Adaptadores Gemini y Groq
@@ -51,7 +61,7 @@ tests/               Pruebas de propuestas, control y servicio de voz
 .github/workflows/   Publicación exclusiva del directorio frontend en GitHub Pages
 ```
 
-En AWS, el navegador envía audio a `POST /voice/interpret` y recibe la propuesta. Solo después de confirmar usa REST. La aceptación REST registra la solicitud, y WSS registra el evento observado. Ninguno acredita movimiento físico. El indicador RDS depende de un diagnóstico documentado desde la API.
+En AWS, el navegador envía audio o la transcripción de Ruki a `POST /voice/interpret` y recibe la propuesta. Solo después de confirmar usa REST. La aceptación REST registra la solicitud, y WSS registra el evento observado. Ninguno acredita movimiento físico. El indicador RDS depende de un diagnóstico documentado desde la API.
 
 ## Instalar el servicio auxiliar
 
@@ -90,7 +100,7 @@ En EC2 ejecuta en un entorno de servicio independiente:
 uvicorn main:app --host 127.0.0.1 --port 8001
 ```
 
-Abre localmente `/docs` en esa instancia. En **Authorize** indica el token de voz y prueba `POST /voice/interpret` con `audio` (WAV, WebM, Ogg o MP4 de audio) y `proveedor` (`gemini` o `groq`). El servidor valida el contenedor y la duración decodificada antes de enviar audio. El proceso no conserva un historial de grabaciones ni transcripciones. Configura el proxy para que no registre cuerpos, Authorization ni tokens.
+Abre localmente `/docs` en esa instancia. En **Authorize** indica el token de voz y prueba `POST /voice/interpret` con `proveedor` (`gemini` o `groq`) y una entrada `audio` (WAV, WebM, Ogg o MP4 de audio) o `texto` (transcripción de hasta 500 caracteres). El servidor valida el contenedor y la duración decodificada antes de enviar audio. El proceso no conserva un historial de grabaciones ni transcripciones. Configura el proxy para que no registre cuerpos, Authorization ni tokens.
 
 En el virtual host HTTPS dedicado de EC2, dirige la ruta nueva al servicio local. Usa el certificado y nombre DNS del entorno.
 
@@ -142,6 +152,7 @@ python -m unittest discover -s tests -p 'test_*.py'
 | Confirmación individual, seis movimientos y DETENER con REST y evento | Verificados en simulación de navegador |
 | Silencio, órdenes negadas/múltiples, tipos y códigos inválidos | Verificados con datos sintéticos |
 | Límite de voz, autenticación, 429, timeout y JSON del proveedor | Verificados con pruebas automatizadas y adaptadores simulados |
+| Ruki, giros inversos, activación caducada y STOP por voz | Verificados con transcripciones simuladas en Chromium |
 | Grabación, fallback de texto y diseño responsivo | Verificados con dispositivo de audio simulado en Chromium |
 | Desconexión WSS, 429 y fallo REST en el panel | Verificados con servicios de prueba: desarme, STOP y recuperación sin reenvío |
 | Acentos, ruido y permisos de micrófono en teléfono real | Pendientes de prueba con dispositivo y proveedor |

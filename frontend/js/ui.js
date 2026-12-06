@@ -3,7 +3,7 @@ const pick = names => Object.fromEntries(names.split(' ').map(name => [name, id(
 const clock = new Intl.DateTimeFormat('es-MX', { timeStyle: 'medium', hourCycle: 'h23' });
 
 export function createUI() {
-  const el = pick('record mic finish cancel confirm arm stop provider timer voice-stage voice-caption text-mode text-form test-phrase phrases arm-label control-message transcript proposal-display proposal-tag proposal-details proposal-json status-ai status-api status-ws status-rds http-result ws-result latency mode-badge privacy-note voice-error log clear-log settings settings-form remote-config settings-status open-settings close-settings voice-token api-token signal-left signal-right');
+  const el = pick('record mic finish cancel confirm arm stop provider timer voice-stage voice-caption text-mode text-form test-phrase phrases arm-label control-message transcript proposal-display proposal-tag proposal-details proposal-json status-ai status-api status-ws status-rds http-result ws-result latency mode-badge privacy-note wake-switch wake-switch-label wake-status voice-error log clear-log settings settings-form remote-config settings-status open-settings close-settings voice-token api-token signal-left signal-right');
   window.lucide?.createIcons({ attrs: { 'aria-hidden': 'true' } });
 
   const heights = [5, 8, 11, 7, 17, 26, 38, 30, 19, 24, 11, 8, 12, 6, 9, 5];
@@ -16,15 +16,16 @@ export function createUI() {
     }
   }
 
-  function setState(snapshot, { capturePending = false, remoteMode = false, testOnly = false } = {}) {
+  function setState(snapshot, { capturePending = false, remoteMode = false, testOnly = false, wakeEnabled = false } = {}) {
     const { state, armed, proposal, confirmable } = snapshot;
     const recording = state === 'GRABANDO';
     const interpreting = state === 'INTERPRETANDO';
     const busy = recording || interpreting || state === 'CONFIRMADO';
-    el.record.disabled = busy;
-    el.mic.disabled = interpreting || state === 'CONFIRMADO' || capturePending;
+    el.record.disabled = busy || wakeEnabled;
+    el.mic.disabled = wakeEnabled || interpreting || state === 'CONFIRMADO' || capturePending;
     el.mic.setAttribute('aria-label', recording ? 'Finalizar grabación' : 'Grabar instrucción');
     el.finish.disabled = !recording || capturePending;
+    el['wake-switch'].disabled = !wakeEnabled && busy;
     el.cancel.disabled = !(recording || interpreting || proposal);
     el.provider.disabled = recording || interpreting;
     el.confirm.disabled = !confirmable || testOnly;
@@ -32,8 +33,9 @@ export function createUI() {
     el['arm-label'].textContent = armed ? 'Armado' : 'Desarmado';
     el['voice-stage'].classList.toggle('recording', recording && !capturePending);
     if (!recording) el['voice-stage'].style.removeProperty('--amplitude');
+    const readyCaption = wakeEnabled ? 'Escucha de Ruki activa' : 'Lista para grabar';
     el['voice-caption'].textContent = {
-      DESARMADO: 'Lista para grabar', LISTO: 'Lista para grabar', GRABANDO: capturePending ? 'Esperando micrófono…' : 'Grabando…',
+      DESARMADO: readyCaption, LISTO: readyCaption, GRABANDO: capturePending ? 'Esperando micrófono…' : 'Grabando…',
       INTERPRETANDO: 'Interpretando…', PROPUESTA: 'Instrucción interpretada', CONFIRMADO: 'Comando confirmado', ERROR: 'Sesión desarmada',
     }[state];
     el['control-message'].lastChild.textContent = testOnly && remoteMode ? ' Texto de prueba local.' :
@@ -88,8 +90,8 @@ export function createUI() {
   function mode(isRemote) {
     el['mode-badge'].lastChild.textContent = isRemote ? ' Modo AWS · virtual' : ' Modo local';
     el['privacy-note'].lastChild.textContent = isRemote
-      ? ' El audio se envía al proveedor externo seleccionado. Graba únicamente tu voz.'
-      : ' En modo local, el audio permanece en tu navegador.';
+      ? ' El proveedor de IA recibe el audio manual o la orden reconocida por Ruki. El navegador puede usar su servicio de voz.'
+      : ' Si activas Ruki, tu navegador puede usar su servicio de reconocimiento de voz.';
   }
 
   function examples(catalog) {

@@ -170,16 +170,11 @@ async def normalize_audio(data: bytes, mime: str) -> Audio | None:
     return Audio(buf.getvalue())
 
 
-@app.post("/voice/interpret", response_model=Proposal)
-async def interpret(
-    audio: Annotated[UploadFile, File()],
-    proveedor: Annotated[ProviderName, Form()],
-    _credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
-):
+async def checked_audio(audio: UploadFile) -> tuple[bytes, str]:
     mime = (audio.content_type or "").split(";", 1)[0].lower()
-    if mime not in FORMATS:
-        raise HTTPException(415, "Formato de audio no permitido")
     try:
+        if mime not in FORMATS:
+            raise HTTPException(415, "Formato de audio no permitido")
         data = await audio.read(AUDIO_MAX + 1)
     finally:
         await audio.close()
@@ -187,11 +182,30 @@ async def interpret(
         raise HTTPException(422, "Grabación vacía")
     if len(data) > AUDIO_MAX:
         raise HTTPException(413, "Audio mayor de 2 MB")
+    return data, mime
+
+
+@app.post("/voice/interpret", response_model=Proposal)
+async def interpret(
+    proveedor: Annotated[ProviderName, Form()],
+    _credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
+    audio: Annotated[UploadFile | None, File()] = None,
+    texto: Annotated[str | None, Form(max_length=500)] = None,
+):
+    if (audio is None) == (texto is None):
+        if audio is not None:
+            await audio.close()
+        raise HTTPException(422, "Envía audio o una transcripción")
+    transcript = texto.strip() if texto is not None else None
+    if transcript == "":
+        raise HTTPException(422, "La transcripción está vacía")
     try:
         async with asyncio.timeout(19):
             async with provider_slots:
-                recording = await normalize_audio(data, mime)
-                result = (await ADAPTERS[proveedor](recording, CATALOG) if recording else
+                speech = transcript
+                if audio is not None:
+                    speech = await normalize_audio(*await checked_audio(audio))
+                result = (await ADAPTERS[proveedor](speech, CATALOG) if speech else
                           Proposal(valido=False, transcripcion="", codigo=None, duracion_ms=0))
     except HTTPException:
         raise

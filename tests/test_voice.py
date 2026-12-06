@@ -80,6 +80,30 @@ class VoiceTests(unittest.TestCase):
                 self.assertEqual(response.json()["codigo"], "TEST_BRAZO")
             self.assertEqual(self.upload(audio).status_code, 429)
 
+    def test_transcript_reaches_provider_without_retranscribing_audio(self):
+        self.client.headers.update(self.headers)
+        phrase = "sube el brazo"
+
+        async def fake(speech, catalog):
+            self.assertEqual(speech, phrase)
+            return Proposal(valido=True, transcripcion=speech, codigo=catalog[0].codigo, duracion_ms=500)
+
+        with patch.dict(ADAPTERS, {"gemini": fake}):
+            response = self.client.post(
+                "/voice/interpret", data={"proveedor": "gemini"}, files={"texto": (None, phrase)},
+            )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["transcripcion"], phrase)
+        response = self.client.post(
+            "/voice/interpret", data={"proveedor": "gemini"}, files={"texto": (None, "x" * 501)},
+        )
+        self.assertEqual(response.status_code, 422)
+        response = self.client.post(
+            "/voice/interpret", data={"proveedor": "gemini"},
+            files={"texto": (None, phrase), "audio": ("voice.wav", wave_file(.35), "audio/wav")},
+        )
+        self.assertEqual(response.status_code, 422)
+
     def test_provider_failure_codes(self):
         class QuotaError(Exception):
             status_code = 429
