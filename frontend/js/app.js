@@ -50,12 +50,16 @@ const audio = new AudioManager({
 });
 
 const wake = new WakeVoice({
-  onStatus(message) {
-    wakeEnabled = wake.enabled;
-    el['wake-switch'].setAttribute('aria-checked', String(wakeEnabled));
-    el['wake-switch-label'].textContent = wakeEnabled ? 'Activa' : 'Activar';
-    el['wake-status'].textContent = message;
-    paint();
+  onStatus(message, phase) {
+    const enabled = wake.enabled;
+    el['voice-stage'].dataset.wake = phase;
+    if (el['wake-status'].textContent !== message) el['wake-status'].textContent = message;
+    if (wakeEnabled !== enabled) {
+      wakeEnabled = enabled;
+      el['wake-switch'].setAttribute('aria-checked', String(enabled));
+      el['wake-switch-label'].textContent = enabled ? 'Activa' : 'Activar';
+      paint();
+    }
   },
   onCommand: command => void handleWakeCommand(command),
   onError(message) {
@@ -377,15 +381,7 @@ function invalidateInput() {
   showProposal(null);
 }
 
-el.record.addEventListener('click', startRecording);
-el.mic.addEventListener('click', () => snapshot.state === State.RECORDING ? finishRecording() : startRecording());
-el.finish.addEventListener('click', finishRecording);
-el.confirm.addEventListener('click', () => void confirm());
-el.stop.addEventListener('click', () => {
-  wake.stop();
-  void stop();
-});
-el['wake-switch'].addEventListener('click', () => {
+function toggleWake() {
   if (wake.enabled) {
     wake.stop();
     if (snapshot.state === State.INTERPRETING) invalidateInput();
@@ -393,7 +389,20 @@ el['wake-switch'].addEventListener('click', () => {
     showError();
     void wake.start();
   }
+}
+
+el.record.addEventListener('click', startRecording);
+el.mic.addEventListener('click', () => {
+  if (snapshot.state === State.RECORDING) void finishRecording();
+  else toggleWake();
 });
+el.finish.addEventListener('click', finishRecording);
+el.confirm.addEventListener('click', () => void confirm());
+el.stop.addEventListener('click', () => {
+  wake.stop();
+  void stop();
+});
+el['wake-switch'].addEventListener('click', toggleWake);
 el.cancel.addEventListener('click', () => {
   invalidateInput();
   ui.log('Entrada cancelada.');

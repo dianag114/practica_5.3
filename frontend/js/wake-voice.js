@@ -1,6 +1,10 @@
 const wakeWord = /^(?:(?:oye|hola|ok|okay)[\s,¡!¿?:–—-]+)?(?:ruki|ruqui|ruky|rookie)(?=$|[\s,.¡!¿?:;–—-])[\s,.¡!¿?:;–—-]*/iu;
 const commandWindow = 7000;
 
+function spokenPhrase(text) {
+  return text.trim().replace(/^[¡¿"“‘]+/, '');
+}
+
 export class WakePhrase {
   #until = 0;
 
@@ -9,7 +13,7 @@ export class WakePhrase {
   reset() { this.#until = 0; }
 
   consume(raw, now = Date.now()) {
-    const phrase = raw.trim().replace(/^[¡¿"“‘]+/, '');
+    const phrase = spokenPhrase(raw);
     const match = phrase.match(wakeWord);
     if (match) {
       const command = phrase.slice(match[0].length).trim();
@@ -58,7 +62,7 @@ export class WakeVoice {
     }
     const session = { Speech, errors: 0, local: '', recognition: null };
     this.#session = session;
-    this.#onStatus('Activando micrófono…');
+    this.#onStatus('Activando micrófono…', 'starting');
     try {
       session.local = await localModel(Speech);
     } catch {
@@ -72,28 +76,31 @@ export class WakeVoice {
     session.recognition = recognition;
     recognition.lang = session.local || 'es-MX';
     recognition.continuous = true;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.maxAlternatives = 1;
     if (session.local) recognition.processLocally = true;
 
     const current = () => this.#session === session && session.recognition === recognition;
     recognition.onstart = () => {
-      if (current()) this.#onStatus(this.#phrase.awaiting ? 'Ruki te escucha. Di un movimiento.' : 'Escuchando · di «Ruki»');
+      if (current()) this.#showListening();
     };
     recognition.onresult = event => {
       if (!current()) return;
       session.errors = 0;
       for (let i = event.resultIndex; i < event.results.length; i += 1) {
         const result = event.results[i];
-        if (!result.isFinal) continue;
-        const action = this.#phrase.consume(result[0].transcript);
+        const transcript = result[0].transcript;
+        if (!result.isFinal) {
+          this.#showListening(wakeWord.test(spokenPhrase(transcript)));
+          continue;
+        }
+        const action = this.#phrase.consume(transcript);
+        this.#showListening();
         if (!action) continue;
         clearTimeout(session.activationTimer);
         if (action.waiting) {
-          this.#onStatus('Ruki te escucha. Di un movimiento.');
           session.activationTimer = setTimeout(() => this.clearActivation(), commandWindow);
         } else {
-          this.#onStatus('Escuchando · di «Ruki»');
           this.#onCommand(action.command);
         }
       }
@@ -126,11 +133,21 @@ export class WakeVoice {
     }
   }
 
+  #showListening(detecting = false) {
+    if (this.#phrase.awaiting) {
+      this.#onStatus('Ruki te escucha. Di un movimiento.', 'awaiting');
+    } else if (detecting) {
+      this.#onStatus('Detectando «Ruki»…', 'detecting');
+    } else {
+      this.#onStatus('Escuchando · di «Ruki»', 'listening');
+    }
+  }
+
   clearActivation() {
     this.#phrase.reset();
     if (this.#session) {
       clearTimeout(this.#session.activationTimer);
-      this.#onStatus('Escuchando · di «Ruki»');
+      this.#showListening();
     }
   }
 
@@ -142,6 +159,6 @@ export class WakeVoice {
     clearTimeout(session.timer);
     clearTimeout(session.activationTimer);
     try { session.recognition?.abort(); } catch { /* El reconocedor ya terminó. */ }
-    this.#onStatus('Escucha apagada');
+    this.#onStatus('Escucha apagada', 'off');
   }
 }

@@ -22,8 +22,10 @@ export function createUI() {
     const interpreting = state === 'INTERPRETANDO';
     const busy = recording || interpreting || state === 'CONFIRMADO';
     el.record.disabled = busy || wakeEnabled;
-    el.mic.disabled = wakeEnabled || interpreting || state === 'CONFIRMADO' || capturePending;
-    el.mic.setAttribute('aria-label', recording ? 'Finalizar grabación' : 'Grabar instrucción');
+    el.mic.disabled = capturePending || (!wakeEnabled && (interpreting || state === 'CONFIRMADO'));
+    el.mic.setAttribute('aria-label', recording ? 'Finalizar grabación' : 'Escucha manos libres con Ruki');
+    if (recording) el.mic.removeAttribute('aria-pressed');
+    else el.mic.setAttribute('aria-pressed', String(wakeEnabled));
     el.finish.disabled = !recording || capturePending;
     el['wake-switch'].disabled = !wakeEnabled && busy;
     el.cancel.disabled = !(recording || interpreting || proposal);
