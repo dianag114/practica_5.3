@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { interpretLocally, validateProposal } from '../frontend/js/ai-client.js';
-import { CommandController, State } from '../frontend/js/command-controller.js';
-import { localCatalog } from '../frontend/js/config.js';
-import { WakePhrase } from '../frontend/js/wake-voice.js';
+import { interpretLocally, validateProposal } from '../frontend/assets/js/ai-client.js';
+import { CommandController, State } from '../frontend/assets/js/command-controller.js';
+import { localCatalog } from '../frontend/assets/js/config.js';
+import { WakePhrase } from '../frontend/assets/js/wake-voice.js';
 
 const catalog = localCatalog.map(item => ({ ...item, stop: item.code === 'SIM_DETENER' }));
 const valid = interpretLocally('Levanta el brazo');

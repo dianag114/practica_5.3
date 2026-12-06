@@ -38,21 +38,31 @@ El catálogo real queda pendiente de confirmar en Swagger. Los identificadores `
 
 ## Arquitectura
 
+Cada práctica web tiene su propia carpeta con `index.html` en la raíz del frontend. Los recursos se ordenan por tipo dentro de `assets/` y se enlazan con rutas relativas.
+
 ```text
 frontend/
-  index.html         Panel, micrófono, estados REST/WSS y consola
-  assets/            Imagen, favicon, Bootstrap, iconos, fuentes y licencias
-  css/styles.css     Sistema visual y diseño adaptable
-  js/
-    app.js                  Orquesta la sesión y conecta los adaptadores
-    audio-manager.js        Captura, onda, límite y liberación del micrófono
-    ai-client.js            Interpretación local, Fetch de voz y validación JSON
-    command-controller.js   Armado, vigencia, confirmación, pulso y STOP
-    api-client.js           Consulta y escritura conforme al contrato; simulador local
-    ws-client.js            Conexión, filtro por vehículo y recuperación limitada
-    config.js               Límites, catálogo local y punto de adaptación AWS
-    ui.js                   Estados, eventos de interfaz y renderizado con textContent
-    wake-voice.js           Escucha continua, palabra de activación y ventana de voz
+  index.html                    Panel, micrófono, estados REST/WSS y consola
+  assets/
+    favicon.svg                Icono del sitio
+    css/
+      styles.css               Estilos del panel
+      bootstrap.min.css        Bootstrap
+    js/
+      app.js                   Coordina la sesión y los adaptadores
+      audio-manager.js         Captura, visualización y liberación del micrófono
+      microphone.js            Permisos y diagnósticos del micrófono
+      wake-voice.js            Escucha continua y activación por voz
+      ai-client.js             Interpretación y validación de propuestas
+      command-controller.js    Armado, confirmación y STOP
+      api-client.js            Cliente REST y simulador local
+      ws-client.js             Cliente WebSocket
+      config.js                Catálogo local y configuración de AWS
+      ui.js                    Actualización del panel
+      lucide.min.js            Biblioteca de iconos
+    images/                    Imagen de la excavadora
+    fonts/                     Tipografías
+    licenses/                  Licencias de bibliotecas y fuentes
 backend/
   main.py            FastAPI, autenticación, CORS, límites y normalización
   providers.py       Adaptadores Gemini y Groq
@@ -124,7 +134,7 @@ Conserva cerrado el puerto 8001 en el security group. Configura CORS del servici
 Antes de habilitar AWS, registra en el proyecto las URL HTTPS/WSS, el ID de prueba, Swagger, el cuerpo exacto para escritura, catálogo y DETENER, autenticación, errores y eventos. Sigue estos pasos con hardware desconectado.
 
 1. Desde Swagger verifica el catálogo, vehículo y una orden. En Postman abre **New → WebSocket**, conecta con la autenticación documentada y conserva el evento para la comparación.
-2. Configura `voiceUrl`, `apiBase`, `wsUrl` y `vehicleId` en `frontend/js/config.js`. En `remote.bridge` implementa las funciones de la tabla con especificaciones reales. Las rutas son relativas a `apiBase` o del mismo origen HTTPS.
+2. Configura `voiceUrl`, `apiBase`, `wsUrl` y `vehicleId` en `frontend/assets/js/config.js`. En `remote.bridge` implementa las funciones de la tabla con especificaciones reales. Las rutas son relativas a `apiBase` o del mismo origen HTTPS.
 3. Comprueba que el catálogo del servidor de voz coincida con el catálogo retornado por REST. Llena una tabla de prueba con las frases equivalentes a cada código real.
 4. En el panel elige AWS e ingresa el token de voz y la credencial REST/WSS si corresponde. Activa el control cuando REST y WSS estén verificados.
 5. Para cada movimiento y STOP, registra frase, código, aceptación HTTP, evento observado en el panel y en Postman, latencia y discrepancias. Compara vehículo, tipo, código, ID y hora cuando la API los exponga. Cuando no haya ID en ambos lados, el panel señala la coincidencia por código y la consola conserva los campos disponibles.

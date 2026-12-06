@@ -1,5 +1,5 @@
-@font-face{font-family:Manrope;src:url('../assets/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
-@font-face{font-family:"Space Grotesk";src:url('../assets/space-grotesk.woff2') format('woff2');font-weight:300 700;font-display:swap}
+@font-face{font-family:Manrope;src:url('../fonts/manrope.woff2') format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url('../fonts/space-grotesk.woff2') format('woff2');font-weight:300 700;font-display:swap}
 :root {
   color-scheme: dark;
   --bg: #0a0b19;
@@ -48,7 +48,7 @@ nav .current::after { content: ""; width: 100%; height: 2px; background: #a56aff
 .primary:disabled { opacity: .55; box-shadow: none; }
 
 .hero { overflow: hidden; position: relative; display: flex; align-items: center; min-height: 246px; margin-top: 26px; border: 1px solid #42285c; border-radius: 18px; isolation: isolate; background: #12122c; }
-.hero::before { content: ""; z-index: -2; position: absolute; inset: 0; background: url('../assets/excavadora.webp') no-repeat center 49% / cover; }
+.hero::before { content: ""; z-index: -2; position: absolute; inset: 0; background: url('../images/excavadora.webp') no-repeat center 49% / cover; }
 .hero::after { content: ""; z-index: -1; position: absolute; inset: 0; background: linear-gradient(90deg, #11112a 0%, #11112ae8 24%, #11112a56 44%, transparent 59%), linear-gradient(0deg, #10102650, transparent 35%); }
 .hero-content { padding: 29px 35px 30px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; color: #d3b2ff; font: 700 11px var(--display); letter-spacing: .145em; }
